@@ -585,6 +585,8 @@ export const VARIANT_TITLES: Record<ReportVariant, { title: string; subtitle: st
 export const examMaxFor = (s: ReportSubjectRow, key: ExamKey) =>
   EXAM_META[key].isUT ? Number(s.utMarks ?? 50) : Number(s.totalMarks ?? 100);
 
+export function generateReportCardPDF(data: ReportCardData, output: "blob"): Promise<Blob>;
+export function generateReportCardPDF(data: ReportCardData, output?: "save"): Promise<void>;
 export async function generateReportCardPDF(data: ReportCardData, output: "save" | "blob" = "save"): Promise<Blob | void> {
   const doc = new jsPDF({ orientation: "landscape", format: "a4", unit: "mm" });
   const logo = await getSchoolLogo();
