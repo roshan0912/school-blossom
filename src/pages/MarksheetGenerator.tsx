@@ -66,7 +66,7 @@ const PRE_PRIMARY_SUBJECTS = [
   "Drawing & Colouring", "General Awareness", "Physical Activity", "Discipline & Behaviour",
 ];
 
-const GRADE_OPTIONS = ["A+", "A", "B+", "B", "C", "D", "E"];
+const GRADE_OPTIONS = ["A+", "A", "B+", "B", "C+", "C", "D", "E", "NA"];
 const GRADE_POINTS: Record<string, number> = { "A+": 7, A: 6, "B+": 5, B: 4, C: 3, D: 2, E: 1 };
 
 const EXAM_LABELS: Record<ExamKey, string> = {
