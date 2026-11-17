@@ -545,6 +545,7 @@ export interface ReportCardData {
   subjects: ReportSubjectRow[];
   overallGrade: string;
   percentage: number;
+  remarks?: string;
 }
 
 type ExamKey = "ut1" | "halfYearly" | "ut2" | "annual";
@@ -1236,8 +1237,8 @@ export async function generateReportCardPDF(data: ReportCardData, output: "save"
 
   // Comprehensive Results Summary Card
   const tableFinalY = (doc as any).lastAutoTable?.finalY || 150;
-  const summaryY = Math.min(tableFinalY + 2.5, 168);
-  const summaryH = 15;
+  const summaryY = Math.max(Math.min(tableFinalY + 2.5, 160), 155);
+  const summaryH = 12.5;
 
   doc.setFillColor(...palette.pale);
   doc.rect(tableX, summaryY, tableW, summaryH, "F");
@@ -1245,12 +1246,21 @@ export async function generateReportCardPDF(data: ReportCardData, output: "save"
   doc.setLineWidth(0.4);
   doc.rect(tableX, summaryY, tableW, summaryH, "S");
 
+  const isFinalReport = variant === "final";
+  const passStatus = isFinalReport ? "PASSED & PROMOTED" : "PASSED";
+  const resultStatus = isGradeOnly || derivedPercentage >= 33 ? passStatus : "NEEDS REMEDIAL";
+
+  const defaultRemark = isFinalReport
+    ? "Promoted to next class with commendable performance."
+    : "Good academic performance and regular participation.";
+  const remarksText = (data.remarks ?? settings.remarks ?? defaultRemark).trim() || defaultRemark;
+
   const summaryCols = [
     { label: "TOTAL MARKS", value: hasMarks ? `${grandObtained} / ${grandMaximum}` : `${data.subjects.length} Activities` },
     { label: "PERCENTAGE", value: hasMarks ? `${derivedPercentage.toFixed(1)}%` : "Grade Based" },
     { label: "OVERALL GRADE", value: resultGrade || "—" },
     { label: "ATTENDANCE", value: attendanceText },
-    { label: "FINAL RESULT", value: isGradeOnly || derivedPercentage >= 33 ? "PASSED & PROMOTED" : "NEEDS REMEDIAL" },
+    { label: "FINAL RESULT", value: resultStatus },
   ];
 
   const colWidth = tableW / summaryCols.length;
@@ -1264,7 +1274,7 @@ export async function generateReportCardPDF(data: ReportCardData, output: "save"
     doc.setFont("helvetica", "bold");
     doc.setFontSize(6.5);
     setText(palette.primary);
-    doc.text(col.label, cx + colWidth / 2, summaryY + 5, { align: "center" });
+    doc.text(col.label, cx + colWidth / 2, summaryY + 4.2, { align: "center" });
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9.5);
@@ -1273,13 +1283,13 @@ export async function generateReportCardPDF(data: ReportCardData, output: "save"
     } else {
       setText(BLACK);
     }
-    doc.text(col.value, cx + colWidth / 2, summaryY + 11.5, { align: "center" });
+    doc.text(col.value, cx + colWidth / 2, summaryY + 9.8, { align: "center" });
   });
 
   // Grading Scale Key
-  const legendY = summaryY + summaryH + 3.5;
+  const legendY = summaryY + summaryH + 2.8;
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(6.5);
+  doc.setFontSize(6.2);
   setText(GRAY);
   doc.text(
     "Grading Scale: A+ (90–100%) Outstanding  |  A (80–89%) Excellent  |  B+ (70–79%) Very Good  |  B (60–69%) Good  |  C (50–59%) Satisfactory  |  D/E (<50%) Scope for Improvement",
@@ -1287,31 +1297,84 @@ export async function generateReportCardPDF(data: ReportCardData, output: "save"
     legendY
   );
 
-  // Bottom Official Signatures Section
+  // Teacher's Remarks Bar (Full Width across page, matching Results Summary Card)
+  const remY = legendY + 2.5;
+  const remH = 9.5;
+
+  // Background and border
+  doc.setFillColor(...palette.pale);
+  doc.rect(tableX, remY, tableW, remH, "F");
+  doc.setDrawColor(...palette.primary);
+  doc.setLineWidth(0.35);
+  doc.rect(tableX, remY, tableW, remH, "S");
+
+  // Left solid badge
+  const badgeW = 44;
+  doc.setFillColor(...palette.primary);
+  doc.rect(tableX, remY, badgeW, remH, "F");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.2);
+  setText(WHITE);
+  doc.text("TEACHER'S REMARKS", tableX + badgeW / 2, remY + remH / 2 + 1.1, { align: "center" });
+
+  // Right remarks content text
+  doc.setFont("helvetica", "italic");
+  doc.setFontSize(7.5);
+  setText(BLACK);
+  const textX = tableX + badgeW + 5;
+  const maxRemW = tableW - badgeW - 10;
+  const remLines = doc.splitTextToSize(`"${remarksText}"`, maxRemW);
+  if (remLines.length <= 1) {
+    doc.text(remLines[0] || `"${remarksText}"`, textX, remY + remH / 2 + 1.1);
+  } else {
+    doc.text(remLines.slice(0, 2), textX, remY + 3.8);
+  }
+
+  // Official Signatures Section (3 balanced, evenly spaced columns across page bottom)
   const sigY = 194;
-  const sigWidth = 52;
-  const sigPositions = [
-    { label: "Class Teacher", sub: "Signature & Date", x: 12 },
-    { label: "Exam In-Charge", sub: "Verification & Stamp", x: 84 },
-    { label: "Parent / Guardian", sub: "Signature & Date", x: 156 },
-    { label: "Principal & Seal", sub: "Authorized Signatory", x: 228 },
-  ];
+  const sigW = 60;
 
-  sigPositions.forEach((pos) => {
-    doc.setDrawColor(...palette.primary);
-    doc.setLineWidth(0.4);
-    doc.line(pos.x, sigY, pos.x + sigWidth, sigY);
+  // 1. Class Teacher signature (Left)
+  const teacherX = tableX + 12;
+  doc.setDrawColor(...palette.primary);
+  doc.setLineWidth(0.4);
+  doc.line(teacherX, sigY, teacherX + sigW, sigY);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.5);
+  setText(BLACK);
+  doc.text("Class Teacher", teacherX + sigW / 2, sigY + 4.2, { align: "center" });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(6);
+  setText(GRAY);
+  doc.text("Signature & Date", teacherX + sigW / 2, sigY + 7.8, { align: "center" });
 
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(7.5);
-    setText(BLACK);
-    doc.text(pos.label, pos.x + sigWidth / 2, sigY + 4.5, { align: "center" });
+  // 2. Parent / Guardian signature (Center)
+  const parentX = pageW / 2 - sigW / 2;
+  doc.setDrawColor(...palette.primary);
+  doc.setLineWidth(0.4);
+  doc.line(parentX, sigY, parentX + sigW, sigY);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.5);
+  setText(BLACK);
+  doc.text("Parent / Guardian", parentX + sigW / 2, sigY + 4.2, { align: "center" });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(6);
+  setText(GRAY);
+  doc.text("Signature & Date", parentX + sigW / 2, sigY + 7.8, { align: "center" });
 
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(6);
-    setText(GRAY);
-    doc.text(pos.sub, pos.x + sigWidth / 2, sigY + 8.5, { align: "center" });
-  });
+  // 3. Principal & Seal signature (Right)
+  const principalX = tableX + tableW - 12 - sigW;
+  doc.setDrawColor(...palette.primary);
+  doc.setLineWidth(0.4);
+  doc.line(principalX, sigY, principalX + sigW, sigY);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.5);
+  setText(BLACK);
+  doc.text("Principal & Seal", principalX + sigW / 2, sigY + 4.2, { align: "center" });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(6);
+  setText(GRAY);
+  doc.text("Authorized Signatory", principalX + sigW / 2, sigY + 7.8, { align: "center" });
 
   if (output === "blob") return doc.output("blob");
   doc.save(`${meta.file}_${data.studentName.replace(/\s+/g, "_")}_${data.className}.pdf`);

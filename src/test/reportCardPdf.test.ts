@@ -67,5 +67,36 @@ describe("generateReportCardPDF", () => {
     expect(blob).toBeInstanceOf(Blob);
     expect(blob?.size).toBeGreaterThan(1000);
   });
+
+  it("generates a mid-term/unit-test report card with custom remarks", async () => {
+    const blob = await generateReportCardPDF(
+      {
+        studentName: "Rohan Das",
+        rollNo: "08",
+        className: "Class III",
+        academicYear: "2025-2026",
+        houseName: "Green House",
+        dob: "2016-02-14",
+        fatherName: "Subhash Das",
+        motherName: "Rina Das",
+        height: "128",
+        weight: "28",
+        totalDays: 110,
+        presentDays: 104,
+        variant: "halfYearly",
+        remarks: "Excellent progress in science and active participation.",
+        subjects: [
+          { subject: "English", utMarks: 50, totalMarks: 100, ut1: 0, halfYearly: 85, ut2: 0, annual: 0, gUt1: "", gHalfYearly: "A", gUt2: "", gAnnual: "" },
+          { subject: "Mathematics", utMarks: 50, totalMarks: 100, ut1: 0, halfYearly: 92, ut2: 0, annual: 0, gUt1: "", gHalfYearly: "A+", gUt2: "", gAnnual: "" },
+        ],
+        percentage: 88.5,
+        overallGrade: "A",
+      },
+      "blob"
+    );
+
+    expect(blob).toBeInstanceOf(Blob);
+    expect(blob?.size).toBeGreaterThan(1000);
+  });
 });
 

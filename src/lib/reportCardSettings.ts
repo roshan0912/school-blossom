@@ -15,6 +15,7 @@ export interface ReportCardSettings {
   columns: ReportAssessmentColumn[];
   displayMode: ReportDisplayMode;
   printStyle: ReportPrintStyle;
+  remarks?: string;
 }
 
 export const REPORT_EXAM_OPTIONS: { key: ReportExamKey; label: string }[] = [
@@ -117,6 +118,7 @@ export function resolveReportCardSettings(
     })),
     displayMode,
     printStyle,
+    ...(typeof settings?.remarks === "string" ? { remarks: settings.remarks } : {}),
   };
 }
 

@@ -111,6 +111,9 @@ export default function MarksheetGenerator() {
   const [weight, setWeight] = useState("");
   const [totalDays, setTotalDays] = useState("");
   const [presentDays, setPresentDays] = useState("");
+  const [remarks, setRemarks] = useState(
+    "Good academic performance and commendable conduct throughout the session."
+  );
   const [subjects, setSubjects] = useState<SubjectRow[]>(
     DEFAULT_SUBJECTS.map((s) => emptyRow(s))
   );
@@ -160,6 +163,9 @@ export default function MarksheetGenerator() {
     setTotalDays(savedCard.total_days ? String(savedCard.total_days) : "");
     setPresentDays(savedCard.present_days ? String(savedCard.present_days) : "");
     setReportSettings(resolveReportCardSettings(className, savedCard.layout_settings));
+    if (savedCard.layout_settings && typeof (savedCard.layout_settings as any).remarks === "string") {
+      setRemarks((savedCard.layout_settings as any).remarks);
+    }
     if (Array.isArray(savedCard.subjects) && savedCard.subjects.length > 0) {
       setSubjects(
         savedCard.subjects.map((s: any) => ({ ...emptyRow(), ...s, utMarks: s.utMarks ?? 50 }))
@@ -272,7 +278,10 @@ export default function MarksheetGenerator() {
     total_days: Number(totalDays) || 0,
     present_days: Number(presentDays) || 0,
     subjects: subjects.filter((s) => s.subject.trim()),
-    layout_settings: settings,
+    layout_settings: {
+      ...settings,
+      remarks,
+    },
   });
 
   const handleSave = async () => {
@@ -302,7 +311,11 @@ export default function MarksheetGenerator() {
       houseName: houseName || "—",
       variant,
       mode: gradeMode ? "grades" : "marks",
-      settings,
+      settings: {
+        ...settings,
+        remarks,
+      },
+      remarks,
       academicYear,
       dob: selectedStudent.date_of_birth || "—",
       fatherName: selectedStudent.parent_name || "—",
@@ -494,6 +507,17 @@ export default function MarksheetGenerator() {
               />
             </div>
           </div>
+          <div className="space-y-1 sm:col-span-2">
+            <div className="flex items-center justify-between">
+              <Label>Class Teacher's Remarks</Label>
+              <span className="text-xs text-muted-foreground">Customizable remarks printed on report card</span>
+            </div>
+            <Input
+              value={remarks}
+              onChange={(e) => setRemarks(e.target.value)}
+              placeholder="e.g. Shows commendable progress and active participation in class activities."
+            />
+          </div>
         </div>
 
         {/* Selected Student Info */}
@@ -656,7 +680,13 @@ export default function MarksheetGenerator() {
                   gradeMode || percentage >= 33 ? "text-success" : "text-destructive"
                 }`}
               >
-                {gradeMode ? "PROMOTED" : percentage >= 33 ? "PASS" : "FAIL"}
+                {gradeMode || percentage >= 33
+                  ? variant === "final"
+                    ? gradeMode
+                      ? "PROMOTED"
+                      : "PASSED & PROMOTED"
+                    : "PASSED"
+                  : "FAIL"}
               </p>
             </div>
           </div>
