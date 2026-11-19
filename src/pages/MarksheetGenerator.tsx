@@ -66,7 +66,7 @@ const PRE_PRIMARY_SUBJECTS = [
   "Drawing & Colouring", "General Awareness", "Physical Activity", "Discipline & Behaviour",
 ];
 
-const GRADE_OPTIONS = ["A+", "A", "B+", "B", "C+", "C", "D", "E", "NA"];
+const GRADE_OPTIONS = ["A+", "A", "AB", "B+", "B", "C+", "C", "D", "E", "NA"];
 const GRADE_POINTS: Record<string, number> = { "A+": 7, A: 6, "B+": 5, B: 4, C: 3, D: 2, E: 1 };
 
 const EXAM_LABELS: Record<ExamKey, string> = {
@@ -111,9 +111,7 @@ export default function MarksheetGenerator() {
   const [weight, setWeight] = useState("");
   const [totalDays, setTotalDays] = useState("");
   const [presentDays, setPresentDays] = useState("");
-  const [remarks, setRemarks] = useState(
-    "Good academic performance and commendable conduct throughout the session."
-  );
+  const [remarks, setRemarks] = useState("");
   const [subjects, setSubjects] = useState<SubjectRow[]>(
     DEFAULT_SUBJECTS.map((s) => emptyRow(s))
   );
@@ -674,19 +672,9 @@ export default function MarksheetGenerator() {
               </Badge>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Result</p>
-              <p
-                className={`text-lg font-bold ${
-                  gradeMode || percentage >= 33 ? "text-success" : "text-destructive"
-                }`}
-              >
-                {gradeMode || percentage >= 33
-                  ? variant === "final"
-                    ? gradeMode
-                      ? "PROMOTED"
-                      : "PASSED & PROMOTED"
-                    : "PASSED"
-                  : "FAIL"}
+              <p className="text-xs text-muted-foreground">Final Result</p>
+              <p className="text-lg font-bold text-success">
+                Passed
               </p>
             </div>
           </div>
